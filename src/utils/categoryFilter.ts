@@ -48,7 +48,7 @@ function matchesXrAnd11Series(name: string): boolean {
   return false
 }
 
-function matchesIphoneSeries(name: string, series: 12 | 13 | 14 | 15 | 16 | 17): boolean {
+function matchesIphoneSeries(name: string, series: 12 | 13 | 14 | 15 | 16 | 17 | 18): boolean {
   const lower = name.toLowerCase()
   const d = String(series)
   return (
@@ -65,7 +65,8 @@ function matchesAnyIphoneBoxSeries(name: string): boolean {
     matchesIphoneSeries(name, 14) ||
     matchesIphoneSeries(name, 15) ||
     matchesIphoneSeries(name, 16) ||
-    matchesIphoneSeries(name, 17)
+    matchesIphoneSeries(name, 17) ||
+    matchesIphoneSeries(name, 18)
   )
 }
 
@@ -146,6 +147,7 @@ export const SUB_CATEGORIES: Record<Exclude<CategoryTab, 'all'>, SubCategoryDef[
     { id: '15', label: '15 series', match: (n) => matchesIphoneSeries(n, 15) },
     { id: '16', label: '16 series', match: (n) => matchesIphoneSeries(n, 16) },
     { id: '17', label: '17 series', match: (n) => matchesIphoneSeries(n, 17) },
+    { id: '18', label: '18 series', match: (n) => matchesIphoneSeries(n, 18) },
     {
       id: 'others',
       label: 'Others',

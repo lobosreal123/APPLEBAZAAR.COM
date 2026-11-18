@@ -105,6 +105,9 @@ export default function ProductCard({ product, persistPosition }: ProductCardPro
             <img
               src={src}
               alt={product.name || 'Product'}
+              width={400}
+              height={400}
+              sizes="(max-width: 640px) 50vw, (max-width: 1200px) 25vw, 240px"
               loading="lazy"
               decoding="async"
               onError={() => {
@@ -114,7 +117,7 @@ export default function ProductCard({ product, persistPosition }: ProductCardPro
               }}
             />
           ) : (
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No image</span>
+            <span className="product-card-no-image">No image</span>
           )}
         </div>
         <div className="product-card-body">

@@ -184,9 +184,10 @@ export default function FreeImeiCheck() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        title="Free IMEI / Serial check"
+        title="IMEI/SN Check"
+        aria-label="IMEI/SN Check"
       >
-        IMEI Check
+        IMEI/SN Check
       </button>
 
       {open &&
@@ -198,10 +199,10 @@ export default function FreeImeiCheck() {
               if (e.target === e.currentTarget && !checking) setOpen(false)
             }}
           >
-            <div id={panelId} className="free-check-panel" role="dialog" aria-modal="true" aria-label="Free IMEI check">
+            <div id={panelId} className="free-check-panel" role="dialog" aria-modal="true" aria-label="IMEI/SN Check">
               <div className="free-check-panel-head">
                 <div>
-                  <h3>Free IMEI / SN Check</h3>
+                  <h3>IMEI/SN Check</h3>
                   <p className="free-check-panel-sub">POS free-check · no login needed</p>
                 </div>
                 <button

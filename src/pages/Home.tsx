@@ -57,7 +57,10 @@ export default function Home() {
 
   const favoriteProducts = useMemo(() => {
     const saved = inStockOnly.filter((p) => favoriteIds.has(p.id))
-    return filterProductsBySearch(saved, searchQuery).sort((a, b) => a.name.localeCompare(b.name))
+    const matched = filterProductsBySearch(saved, searchQuery)
+    // Keep relevance order when searching; otherwise sort A–Z
+    if (searchQuery.trim()) return matched
+    return [...matched].sort((a, b) => a.name.localeCompare(b.name))
   }, [inStockOnly, favoriteIds, searchQuery])
 
   const displayProducts = favoritesOnly ? favoriteProducts : filtered
@@ -73,9 +76,21 @@ export default function Home() {
     return (
       <div className="home-layout">
         <div className="home-main">
-          <p style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
-            Loading products…
-          </p>
+          <div className="home-skeleton" aria-busy="true" aria-label="Loading products">
+            <div className="home-skeleton-title shimmer" />
+            <div className="product-grid">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="product-card-skeleton" aria-hidden="true">
+                  <div className="product-card-skeleton-image shimmer" />
+                  <div className="product-card-skeleton-body">
+                    <div className="product-card-skeleton-line shimmer" />
+                    <div className="product-card-skeleton-line product-card-skeleton-line--short shimmer" />
+                    <div className="product-card-skeleton-line product-card-skeleton-line--price shimmer" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     )
@@ -118,18 +133,27 @@ export default function Home() {
           </div>
         )}
         {activeTab === 'all' && !favoritesOnly && hotItems.length > 0 && (
-          <section className="home-hot-section">
-            <h2 className="section-title hot-items-title">
-              <span aria-hidden>🔥</span>{' '}
+          <section className="home-hot-section" aria-labelledby="hot-items-heading">
+            <div className="home-hot-glow" aria-hidden="true" />
+            <h2 id="hot-items-heading" className="section-title hot-items-title">
+              <span className="hot-items-mark" aria-hidden="true">
+                <span className="hot-items-mark-core" />
+                <span className="hot-items-mark-ring" />
+              </span>
               <span className="hot-items-text">Hot items</span>
             </h2>
             <div className="product-grid hot-items-grid">
-              {hotItems.map((p) => (
-                <ProductCard
+              {hotItems.map((p, i) => (
+                <div
                   key={p.id}
-                  product={p}
-                  persistPosition={{ category: activeTab, sub: effectiveSub }}
-                />
+                  className="hot-items-card-wrap"
+                  style={{ ['--hot-i' as string]: i }}
+                >
+                  <ProductCard
+                    product={p}
+                    persistPosition={{ category: activeTab, sub: effectiveSub }}
+                  />
+                </div>
               ))}
             </div>
           </section>
@@ -187,7 +211,7 @@ export default function Home() {
                     ? `No favorites match "${searchQuery}".`
                     : 'Your saved favorites are out of stock or no longer available.'
                 : searchQuery
-                ? `No items match "${searchQuery}". Try a different search or category.`
+                ? `No items match "${searchQuery}". Try another spelling or category.`
                 : 'No items in this category right now.'}
             </p>
           ) : (

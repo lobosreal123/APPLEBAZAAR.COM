@@ -24,9 +24,10 @@ const Admin = lazy(() => import('./pages/Admin'))
 
 function PageFallback() {
   return (
-    <p style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
-      Loading…
-    </p>
+    <div className="page-fallback" aria-busy="true" aria-label="Loading page">
+      <div className="page-fallback-spinner" />
+      <p>Loading…</p>
+    </div>
   )
 }
 
