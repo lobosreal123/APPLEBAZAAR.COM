@@ -27,6 +27,7 @@
     "protobufjs": "7.6.6",
     "postcss": "8.5.26",
     "@grpc/grpc-js": "1.14.7",
-    "rollup": "^4.59.0"
+    "rollup": "^4.59.0",
+    "esbuild": "0.28.2"
   }
 }
