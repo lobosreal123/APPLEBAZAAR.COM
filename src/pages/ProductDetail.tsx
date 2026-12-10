@@ -14,6 +14,7 @@ import ImageLightbox from '../components/ImageLightbox'
 import AddToCartPreferenceModal from '../components/AddToCartPreferenceModal'
 import PriceOptionsModal from '../components/PriceOptionsModal'
 import FavoriteToggle from '../components/FavoriteToggle'
+import QuantityStepper from '../components/QuantityStepper'
 import { getItemDisplayCategory } from '../utils/categoryFilter'
 import { getActiveNamedPrices, type NamedPrice } from '../utils/namedPrices'
 
@@ -36,6 +37,7 @@ function mapInventoryToProduct(id: string, data: Record<string, unknown>): Produ
     category: (data.category as string) ?? undefined,
     isAccessory: data.isAccessory === true,
     isCustomItem: data.isCustomItem === true,
+    model: ((data.model as string) || '').trim() || undefined,
     color: color || undefined,
     storage: storage || undefined,
   }
@@ -62,6 +64,7 @@ export default function ProductDetail() {
   const [priceModalOpen, setPriceModalOpen] = useState(false)
   const [priceModalForCart, setPriceModalForCart] = useState(false)
   const [selectedPriceName, setSelectedPriceName] = useState<string | null>(null)
+  const [orderQty, setOrderQty] = useState(1)
   const [storeNames, setStoreNames] = useState<string[]>([])
   const { addItem } = useCart()
   const { playFlyToCart } = useCartFly()
@@ -76,6 +79,11 @@ export default function ProductDetail() {
 
   const priceOptions = product?.namedPrices ?? []
   const selectedTier = priceOptions.find((t) => t.name === selectedPriceName) ?? priceOptions[0]
+  const orderMin = selectedTier?.moq && selectedTier.moq > 0 ? selectedTier.moq : 1
+
+  useEffect(() => {
+    setOrderQty(orderMin)
+  }, [product?.id, selectedPriceName, orderMin])
 
   useEffect(() => {
     if (!product) return
@@ -270,7 +278,6 @@ export default function ProductDetail() {
   }
 
   const handleAddToCartClick = () => {
-    if (!inStock) return
     if (priceOptions.length > 0) {
       openPricePicker(true)
       return
@@ -286,22 +293,17 @@ export default function ProductDetail() {
       /* ignore */
     }
     setPriceModalOpen(false)
-    if (priceModalForCart && inStock) setPreferenceModalOpen(true)
+    if (priceModalForCart) setPreferenceModalOpen(true)
     setPriceModalForCart(false)
   }
 
   const handlePreferenceConfirm = (cashierNote: string | null) => {
-    if (!product || !inStock) return
+    if (!product) return
     const tier =
       priceOptions.find((t) => t.name === selectedPriceName) ?? selectedTier ?? null
     const price = tier?.price ?? product.price
     const moq = tier?.moq && tier.moq > 0 ? tier.moq : 1
-    if (moq > product.stock) {
-      window.alert(
-        `"${tier?.name ?? 'This price'}" requires a minimum of ${moq}, but only ${product.stock} are in stock.`
-      )
-      return
-    }
+    const qty = Math.max(orderQty, moq)
     playFlyToCart(flySourceRef.current, getProductImageUrl(product))
     addItem({
       productId: product.id,
@@ -310,8 +312,9 @@ export default function ProductDetail() {
       priceName: tier?.name,
       moq: tier?.moq,
       imageUrl: getProductImageUrl(product),
-      maxStock: product.stock,
-      quantity: moq,
+      quantity: qty,
+      color: product.color,
+      storage: product.storage,
       cashierNote: cashierNote ?? undefined,
     })
     setPreferenceModalOpen(false)
@@ -469,20 +472,32 @@ export default function ProductDetail() {
           {inStock ? (
             <span style={{ color: 'var(--success)' }}>In stock</span>
           ) : (
-            <span style={{ color: 'var(--error)' }}>Out of stock</span>
+            <span style={{ color: 'var(--text-muted)' }}>Order available online</span>
           )}
         </p>
+        <div className="product-detail-qty">
+          <label className="product-detail-qty-label" htmlFor="product-order-qty">
+            Quantity
+            {orderMin > 1 ? ` (min ${orderMin})` : ''}
+          </label>
+          <QuantityStepper
+            id="product-order-qty"
+            value={orderQty}
+            min={orderMin}
+            onChange={setOrderQty}
+            aria-label="Order quantity"
+          />
+        </div>
         <button
           type="button"
           className="btn-primary btn-add-cart"
           onClick={handleAddToCartClick}
-          disabled={!inStock}
         >
-          {inStock
-            ? selectedTier?.moq && selectedTier.moq > 1
+          {orderQty > 1
+            ? `Add ${orderQty} to cart`
+            : selectedTier?.moq && selectedTier.moq > 1
               ? `Add ${selectedTier.moq}+ to cart`
-              : 'Add to cart'
-            : 'Out of stock'}
+              : 'Add to cart'}
         </button>
       </div>
 

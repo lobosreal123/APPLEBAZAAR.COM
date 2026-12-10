@@ -45,6 +45,7 @@ function mapInventoryToProduct(id: string, data: Record<string, unknown>): Produ
     category: (data.category as string) ?? undefined,
     isAccessory: data.isAccessory === true,
     isCustomItem: data.isCustomItem === true,
+    model: ((data.model as string) || '').trim() || undefined,
     color: color || undefined,
     storage: storage || undefined,
   }

@@ -7,19 +7,23 @@ import {
   type ReactNode,
 } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import {
-  SUB_CATEGORIES,
-  type CategoryTab,
-} from '../utils/categoryFilter'
+import { type CategoryTab } from '../utils/categoryFilter'
 
 const STORAGE_KEY = 'applebazaar_category'
 const SUB_STORAGE_PREFIX = 'applebazaar_sub_'
+const VALID_TABS: CategoryTab[] = [
+  'all',
+  'devices',
+  'accessories',
+  'screens',
+  'custom',
+  'iphone-box',
+]
 
 function getStoredCategory(): CategoryTab {
   try {
     const s = sessionStorage.getItem(STORAGE_KEY)
-    if (s && ['all', 'devices', 'accessories', 'screens', 'custom', 'iphone-box'].includes(s))
-      return s as CategoryTab
+    if (s && VALID_TABS.includes(s as CategoryTab)) return s as CategoryTab
   } catch {
     /* ignore */
   }
@@ -28,9 +32,7 @@ function getStoredCategory(): CategoryTab {
 
 function getStoredSub(mainTab: Exclude<CategoryTab, 'all'>): string | null {
   try {
-    const s = sessionStorage.getItem(SUB_STORAGE_PREFIX + mainTab)
-    const subs = SUB_CATEGORIES[mainTab]
-    if (s && subs?.some((sub) => sub.id === s)) return s
+    return sessionStorage.getItem(SUB_STORAGE_PREFIX + mainTab)
   } catch {
     /* ignore */
   }
@@ -39,6 +41,7 @@ function getStoredSub(mainTab: Exclude<CategoryTab, 'all'>): string | null {
 
 type ShopCategoryContextValue = {
   activeTab: CategoryTab
+  /** Selected POS-style quick filter key, or 'all' / null. */
   activeSub: string | null
   effectiveSub: string | null
   drawerOpen: boolean
@@ -62,9 +65,7 @@ export function ShopCategoryProvider({ children }: { children: ReactNode }) {
   })
   const [drawerOpen, setDrawerOpen] = useState(false)
 
-  const subTabs = activeTab !== 'all' ? SUB_CATEGORIES[activeTab] : []
-  const effectiveSub =
-    activeSub && subTabs?.some((s) => s.id === activeSub) ? activeSub : subTabs?.[0]?.id ?? null
+  const effectiveSub = activeTab === 'all' ? null : activeSub || 'all'
 
   const goToShop = useCallback(() => {
     if (location.pathname === '/') return

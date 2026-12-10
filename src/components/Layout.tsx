@@ -5,6 +5,7 @@ import { useCart } from '../contexts/CartContext'
 import { useCartFly, HEADER_CART_ID } from '../contexts/CartFlyContext'
 import { ShopCategoryProvider } from '../contexts/ShopCategoryContext'
 import { ShopCategoryToggle, ShopCategoryDrawer } from './ShopCategoryPanel'
+import CartDrawer from './CartDrawer'
 import FreeImeiCheck from './FreeImeiCheck'
 import { useAdmin } from '../hooks/useAdmin'
 import { useFavorites } from '../contexts/FavoritesContext'
@@ -19,7 +20,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { user, profile, loading, signOut } = useAuth()
   const profileLabel = profile?.username?.trim() || user?.email?.split('@')[0] || 'Profile'
   const { isAdmin } = useAdmin()
-  const { totalItems } = useCart()
+  const { totalItems, cartOpen, toggleCart } = useCart()
   const { count: favoritesCount } = useFavorites()
   const { cartBump } = useCartFly()
   const navigate = useNavigate()
@@ -34,7 +35,6 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   const isHome = location.pathname === '/'
   const isFavoritesView = isHome && searchParams.get('view') === 'favorites'
-  const isCart = location.pathname === '/cart'
   const isAccount =
     location.pathname === '/profile' ||
     location.pathname === '/my-orders' ||
@@ -146,6 +146,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <ShopCategoryProvider>
       <ShopCategoryDrawer />
+      <CartDrawer />
       <header className="app-header">
         <div className="app-header-inner">
           <div className="app-header-brand">
@@ -246,11 +247,14 @@ export default function Layout({ children }: { children: ReactNode }) {
                 Support
               </button>
 
-              <Link
-                to="/cart"
+              <button
+                type="button"
                 id={HEADER_CART_ID}
-                className={`btn-cart${cartBump ? ' cart-land-bounce' : ''}${isCart ? ' is-active' : ''}`}
+                className={`btn-cart${cartBump ? ' cart-land-bounce' : ''}${cartOpen ? ' is-active' : ''}`}
                 aria-label={totalItems > 0 ? `Cart, ${totalItems} items` : 'Cart'}
+                aria-expanded={cartOpen}
+                aria-controls="cart-drawer"
+                onClick={toggleCart}
               >
                 <svg className="btn-cart-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M6 6h15l-1.5 9h-12z" />
@@ -260,7 +264,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 </svg>
                 <span className="btn-cart-label">Cart</span>
                 {totalItems > 0 && <span className="app-nav-badge app-nav-badge--on-accent">{totalItems}</span>}
-              </Link>
+              </button>
 
               <div className="app-account-menu" ref={accountMenuRef}>
                 <button
@@ -416,7 +420,13 @@ export default function Layout({ children }: { children: ReactNode }) {
           </svg>
           <span>Saved{favoritesCount > 0 ? ` (${favoritesCount})` : ''}</span>
         </Link>
-        <Link to="/cart" className={`app-bottom-nav-item${isCart ? ' is-active' : ''}`}>
+        <button
+          type="button"
+          className={`app-bottom-nav-item${cartOpen ? ' is-active' : ''}`}
+          aria-expanded={cartOpen}
+          aria-controls="cart-drawer"
+          onClick={toggleCart}
+        >
           <span className="app-bottom-nav-icon-wrap">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 6h15l-1.5 9h-12z" />
@@ -427,7 +437,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             {totalItems > 0 && <span className="app-bottom-nav-dot">{totalItems > 99 ? '99+' : totalItems}</span>}
           </span>
           <span>Cart</span>
-        </Link>
+        </button>
         <button
           type="button"
           className={`app-bottom-nav-item${isAccount || accountMenuOpen ? ' is-active' : ''}`}
@@ -447,7 +457,9 @@ export default function Layout({ children }: { children: ReactNode }) {
           <p className="app-footer-tagline">Quality devices you can trust</p>
           <nav className="app-footer-links" aria-label="Footer">
             <Link to={shopTo}>Shop</Link>
-            <Link to="/cart">Cart</Link>
+            <button type="button" className="app-footer-support" onClick={() => toggleCart()}>
+              Cart
+            </button>
             {user ? (
               <>
                 <Link to="/profile">Profile</Link>

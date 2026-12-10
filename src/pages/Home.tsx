@@ -7,9 +7,10 @@ import { useFavorites } from '../contexts/FavoritesContext'
 import ProductCard from '../components/ProductCard'
 import {
   CATEGORY_TABS,
-  SUB_CATEGORIES,
+  buildCategoryQuickFilters,
   filterInventoryByCategory,
-  filterBySubCategory,
+  filterByQuickFilter,
+  sortShopInventory,
   inStock,
 } from '../utils/categoryFilter'
 import { filterProductsBySearch } from '../utils/search'
@@ -20,7 +21,7 @@ export default function Home() {
   const favoritesOnly = searchParams.get('view') === 'favorites'
   const { products, loading, error } = useProducts()
   const { hotItemIds } = useHotItems()
-  const { activeTab, effectiveSub } = useShopCategory()
+  const { activeTab, effectiveSub, selectTab, selectSub } = useShopCategory()
   const { favoriteIds, count: favoritesCount } = useFavorites()
 
   const pendingScrollY = useRef<number | null>(null)
@@ -46,21 +47,32 @@ export default function Home() {
     }
   }, [loading])
 
-  const inStockOnly = products.filter(inStock)
-  const byCategory = filterInventoryByCategory(inStockOnly, activeTab)
-  const subTabs = activeTab !== 'all' ? SUB_CATEGORIES[activeTab] : []
-  const bySub =
-    activeTab !== 'all' && effectiveSub
-      ? filterBySubCategory(byCategory, activeTab, effectiveSub)
-      : byCategory
-  const filtered = filterProductsBySearch(bySub, searchQuery)
+  const inStockOnly = useMemo(() => products.filter(inStock), [products])
+  const byCategory = useMemo(
+    () => sortShopInventory(filterInventoryByCategory(inStockOnly, activeTab)),
+    [inStockOnly, activeTab]
+  )
+  const quickFilters = useMemo(
+    () => (activeTab === 'all' ? [] : buildCategoryQuickFilters(byCategory)),
+    [activeTab, byCategory]
+  )
+  const bySub = useMemo(
+    () =>
+      activeTab !== 'all' && effectiveSub && effectiveSub !== 'all'
+        ? filterByQuickFilter(byCategory, effectiveSub)
+        : byCategory,
+    [activeTab, effectiveSub, byCategory]
+  )
+  const filtered = useMemo(
+    () => filterProductsBySearch(bySub, searchQuery),
+    [bySub, searchQuery]
+  )
 
   const favoriteProducts = useMemo(() => {
     const saved = inStockOnly.filter((p) => favoriteIds.has(p.id))
     const matched = filterProductsBySearch(saved, searchQuery)
-    // Keep relevance order when searching; otherwise sort A–Z
     if (searchQuery.trim()) return matched
-    return [...matched].sort((a, b) => a.name.localeCompare(b.name))
+    return sortShopInventory(matched)
   }, [inStockOnly, favoriteIds, searchQuery])
 
   const displayProducts = favoritesOnly ? favoriteProducts : filtered
@@ -71,6 +83,14 @@ export default function Home() {
         .filter((p): p is NonNullable<typeof p> => p != null)
         .slice(0, 10)
     : inStockOnly.slice(0, 10)
+
+  const activeCategoryLabel =
+    CATEGORY_TABS.find((t) => t.id === activeTab)?.label ?? 'All'
+  const activeChip =
+    effectiveSub && effectiveSub !== 'all'
+      ? quickFilters.find((c) => c.key === effectiveSub)
+      : null
+  const activeSubLabel = activeChip?.fullLabel || activeChip?.label || null
 
   if (loading) {
     return (
@@ -118,11 +138,6 @@ export default function Home() {
     )
   }
 
-  const activeCategoryLabel =
-    CATEGORY_TABS.find((t) => t.id === activeTab)?.label ?? 'All'
-  const activeSubLabel =
-    subTabs.find((s) => s.id === effectiveSub)?.label ?? null
-
   return (
     <div className="home-layout">
       <div className="home-main">
@@ -151,6 +166,7 @@ export default function Home() {
                 >
                   <ProductCard
                     product={p}
+                    quickAdd={false}
                     persistPosition={{ category: activeTab, sub: effectiveSub }}
                   />
                 </div>
@@ -170,6 +186,52 @@ export default function Home() {
               </Link>
             </p>
           )}
+
+          {!favoritesOnly && (
+            <div className="pos-cat-tabs" role="tablist" aria-label="Inventory categories">
+              {CATEGORY_TABS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === id}
+                  className={`pos-cat-tab${activeTab === id ? ' is-active' : ''}`}
+                  onClick={() => selectTab(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!favoritesOnly && activeTab !== 'all' && quickFilters.length > 0 && (
+            <div className="pos-chip-row" role="tablist" aria-label="Quick filters">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!effectiveSub || effectiveSub === 'all'}
+                className={`pos-chip${!effectiveSub || effectiveSub === 'all' ? ' is-active' : ''}`}
+                onClick={() => selectSub('all')}
+              >
+                All
+              </button>
+              {quickFilters.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={effectiveSub === chip.key}
+                  title={`${chip.fullLabel} · ${chip.count}`}
+                  className={`pos-chip${effectiveSub === chip.key ? ' is-active' : ''}`}
+                  onClick={() => selectSub(chip.key)}
+                >
+                  {chip.label}
+                  <span className="pos-chip-count">{chip.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           <p className="home-inventory-active" aria-live="polite">
             {favoritesOnly ? (
               <>
@@ -184,19 +246,19 @@ export default function Home() {
               </>
             ) : (
               <>
-            Showing: <strong>{activeCategoryLabel}</strong>
-            {activeSubLabel ? (
-              <>
-                {' '}
-                · <strong>{activeSubLabel}</strong>
-              </>
-            ) : null}
-            {searchQuery ? (
-              <>
-                {' '}
-                · search &ldquo;{searchQuery}&rdquo;
-              </>
-            ) : null}
+                Showing: <strong>{activeCategoryLabel}</strong>
+                {activeSubLabel ? (
+                  <>
+                    {' '}
+                    · <strong>{activeSubLabel}</strong>
+                  </>
+                ) : null}
+                {searchQuery ? (
+                  <>
+                    {' '}
+                    · search &ldquo;{searchQuery}&rdquo;
+                  </>
+                ) : null}
               </>
             )}
           </p>
@@ -219,6 +281,7 @@ export default function Home() {
               <ProductCard
                 key={p.id}
                 product={p}
+                quickAdd
                 persistPosition={{ category: activeTab, sub: effectiveSub }}
               />
             ))

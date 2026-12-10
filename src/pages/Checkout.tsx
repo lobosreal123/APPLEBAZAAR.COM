@@ -34,6 +34,8 @@ type CheckoutLine = {
   price: number
   quantity: number
   imageUrl?: string
+  color?: string
+  storage?: string
   cashierNote?: string
   priceName?: string
 }
@@ -45,6 +47,8 @@ function groupItemsByStore(
     price: number
     quantity: number
     imageUrl?: string
+    color?: string
+    storage?: string
     cashierNote?: string
     priceName?: string
   }[]
@@ -70,6 +74,8 @@ function groupItemsByStore(
       price: item.price,
       quantity: item.quantity,
       imageUrl: item.imageUrl,
+      ...(item.color?.trim() && { color: item.color.trim() }),
+      ...(item.storage?.trim() && { storage: item.storage.trim() }),
       ...(item.cashierNote?.trim() && { cashierNote: item.cashierNote.trim() }),
       ...(item.priceName?.trim() && { priceName: item.priceName.trim() }),
     }
@@ -228,6 +234,8 @@ export default function Checkout() {
             price: it.price,
             quantity: it.quantity,
             ...(it.imageUrl && { imageUrl: it.imageUrl }),
+            ...(it.color && { color: it.color }),
+            ...(it.storage && { storage: it.storage }),
             ...(it.cashierNote && { cashierNote: it.cashierNote }),
             ...(it.priceName && { priceName: it.priceName }),
           })),
@@ -519,24 +527,29 @@ export default function Checkout() {
             {submitting ? 'Placing order…' : 'Place order'}
           </button>
         </form>
-        <div style={{ minWidth: 260 }}>
-          <h2 style={{ fontSize: '1.1rem', margin: '0 0 0.5rem' }}>Order summary</h2>
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        <div className="checkout-order-summary" style={{ minWidth: 260 }}>
+          <h2 style={{ fontSize: '0.95rem', margin: '0 0 0.4rem' }}>Order summary</h2>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: '0.78rem', lineHeight: 1.35 }}>
             {items.map((i) => (
-              <li key={i.cartLineId} style={{ padding: '0.35rem 0', borderBottom: '1px solid var(--border)' }}>
+              <li key={i.cartLineId} style={{ padding: '0.28rem 0', borderBottom: '1px solid var(--border)' }}>
                 <div>
                   {i.name}
                   {i.priceName ? ` (${i.priceName})` : ''} × {i.quantity} — {formatCedi(i.price * i.quantity)}
                 </div>
+                {(i.color || i.storage) && (
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                    {[i.color, i.storage].filter(Boolean).join(' · ')}
+                  </div>
+                )}
                 {i.cashierNote && (
-                  <div className="checkout-cashier-note">
+                  <div className="checkout-cashier-note" style={{ fontSize: '0.7rem' }}>
                     <span className="checkout-cashier-note-label">Note for cashier:</span> {i.cashierNote}
                   </div>
                 )}
               </li>
             ))}
           </ul>
-          <p style={{ fontWeight: 600, marginTop: '0.5rem' }}>Total: {formatCedi(subtotal)}</p>
+          <p style={{ fontWeight: 600, marginTop: '0.45rem', fontSize: '0.88rem' }}>Total: {formatCedi(subtotal)}</p>
         </div>
       </div>
     </div>

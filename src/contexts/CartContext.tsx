@@ -15,7 +15,12 @@ export type CartItem = {
   price: number
   quantity: number
   imageUrl?: string
-  maxStock: number
+  /** Soft stock hint only — online orders are not capped by inventory. */
+  maxStock?: number
+  /** Listed product color from inventory. */
+  color?: string
+  /** Listed storage (e.g. 128GB). */
+  storage?: string
   /** Customer preference shown to cashier (e.g. color). */
   cashierNote?: string
   /** POS named price option label (e.g. Retail, Wholesale). */
@@ -39,6 +44,10 @@ type CartContextValue = {
   clearCart: () => void
   totalItems: number
   subtotal: number
+  cartOpen: boolean
+  openCart: () => void
+  closeCart: () => void
+  toggleCart: () => void
 }
 
 const CART_STORAGE_KEY = 'applebazaar-cart'
@@ -71,10 +80,15 @@ const CartContext = createContext<CartContextValue | null>(null)
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(loadCart)
+  const [cartOpen, setCartOpen] = useState(false)
 
   useEffect(() => {
     saveCart(items)
   }, [items])
+
+  const openCart = useCallback(() => setCartOpen(true), [])
+  const closeCart = useCallback(() => setCartOpen(false), [])
+  const toggleCart = useCallback(() => setCartOpen((o) => !o), [])
 
   const addItem = useCallback(
     (
@@ -86,7 +100,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     ) => {
       const moq = item.moq && item.moq > 0 ? item.moq : 1
-      const qty = Math.min(Math.max(item.quantity ?? moq, moq), item.maxStock)
+      const qty = Math.max(item.quantity ?? moq, moq)
       if (qty < 1) return
       const note = (item.cashierNote || '').trim()
       const priceName = (item.priceName || '').trim() || undefined
@@ -95,7 +109,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           sameLine(i, { productId: item.productId, cashierNote: note, priceName })
         )
         if (existing) {
-          const newQty = Math.min(Math.max(existing.quantity + qty, moq), item.maxStock)
+          const newQty = Math.max(existing.quantity + qty, moq)
           if (newQty < 1) return prev.filter((i) => i.cartLineId !== existing.cartLineId)
           return prev.map((i) =>
             i.cartLineId === existing.cartLineId
@@ -106,6 +120,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
                   price: item.price,
                   priceName,
                   moq: item.moq,
+                  color: item.color ?? i.color,
+                  storage: item.storage ?? i.storage,
                 }
               : i
           )
@@ -135,7 +151,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         .map((i) => {
           if (i.cartLineId !== cartLineId) return i
           const moq = i.moq && i.moq > 0 ? i.moq : 1
-          const next = Math.max(0, Math.min(quantity, i.maxStock))
+          const next = Math.max(0, Math.round(quantity) || 0)
           if (next > 0 && next < moq) {
             window.alert(`"${i.priceName || i.name}" requires a minimum order of ${moq}.`)
             return { ...i, quantity: moq }
@@ -159,6 +175,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     clearCart,
     totalItems,
     subtotal,
+    cartOpen,
+    openCart,
+    closeCart,
+    toggleCart,
   }
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
